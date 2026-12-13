@@ -104,6 +104,8 @@ html.cc,html.cc *{cursor:none!important}
 .btn.p{background:var(--acc);color:#1a0d02;border-color:var(--acc)}
 .btn:hover{border-color:var(--acc)}
 #tell{touch-action:none}
+@media (pointer:coarse){#top{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+html.tdraw,html.tdraw *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 #tell svg{width:18px;height:18px}
 .tale{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:14px;color:var(--mute)}
 .dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:#ffffff44;transition:all .4s}
@@ -678,14 +680,53 @@ function tickHold(now){if(!hold)return;const el=now-hold.t0;let p=Math.min(el/ho
   if(p>=1&&!hold.done){hold.done=true;glow=Math.min((phase+1)/lines.length,1);const n=Math.min(phase+1,lines.length);
     sdots.forEach((d,i)=>d.classList.toggle('on',i<n));tph.textContent=`القصة ${n} / ${lines.length}`}
   bar.style.width=(p*100).toFixed(1)+'%';const k=Math.ceil(p*hold.words+.001);[...lineEl.children].forEach((s,i)=>s.classList.toggle('on',i<k))}
-const vpos=e=>[e.clientX/innerWidth,1-e.clientY/innerHeight];
-hero.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('#orb,a,button'))return;startHold(vpos(e))});
+const vpos=e=>[e.clientX/innerWidth,1-e.clientY/innerHeight],vposXY=(x,y)=>[x/innerWidth,1-y/innerHeight];
+hero.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button>0||e.target.closest('#orb,a,button'))return;startHold(vpos(e))});
 hero.addEventListener('contextmenu',e=>e.preventDefault());
 const tell=document.getElementById('tell');
 tell.addEventListener('pointerdown',e=>{e.preventDefault();startHold(vpos(e))});
 tell.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();const r=tell.getBoundingClientRect();startHold([(r.left+r.width/2)/innerWidth,1-(r.top+r.height/2)/innerHeight])}});
 tell.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')endHold()});
-['pointerup','pointercancel','blur'].forEach(n=>addEventListener(n,endHold));
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,e=>{if(e.pointerType==='touch')return;endHold()}));addEventListener('blur',endHold);
+/* ================= touch: swipe scrolls (the brush follows the finger), long-press holds the story or draws ================= */
+/* phones hand a moving finger to native scrolling (pointercancel / throttled touchmove), so touch gets its own controller:
+   - quick swipe  -> normal scroll; the brush tracks the finger using the scroll offset every frame
+   - long-press   -> on the hero: story + painting; elsewhere: painting. Scrolling is blocked until the finger lifts
+   - on the moon  -> sideways = rotate (no scroll), up/down = scroll, tap = open project */
+const TH={pos:null,orb:null};let T=null,lastScrollT=0;const HOLD_MS=280,SLOP=9;
+const NOTOUCH='a,button,input,select,textarea,video,.train,#dlg,#mpanel,.top,#track,.hx';
+addEventListener('scroll',()=>{lastScrollT=performance.now()},{passive:true});
+function tEnd(){if(!T)return;const t=T;T=null;clearTimeout(t.timer);if(t.mode==='hold'||holding)endHold();
+  if(t.inOrb&&TH.orb)TH.orb('end',t);document.documentElement.classList.remove('tdraw')}
+addEventListener('touchstart',e=>{
+  if(e.touches.length>1){tEnd();return}
+  const c=e.changedTouches[0],tg=e.target instanceof Element?e.target:document.body;
+  if(T)tEnd();
+  T={id:c.identifier,x:c.clientX,y:c.clientY,x0:c.clientX,y0:c.clientY,sy:scrollY,mode:'wait',timer:0,inOrb:!!tg.closest('#orb')};
+  if(TH.pos)TH.pos('start',T,tg);
+  if(T.inOrb){T.mode='orb?';if(TH.orb)TH.orb('start',T);return}
+  /* no long-press on controls, or on a touch that is only stopping a fling */
+  if(tg.closest(NOTOUCH)||performance.now()-lastScrollT<180)return;
+  const me=T;me.timer=setTimeout(()=>{if(T!==me||me.mode!=='wait')return;
+    const inHero=!!tg.closest('#top')&&scrollY<innerHeight*.5;
+    me.mode=inHero?'hold':'draw';document.documentElement.classList.add('tdraw');
+    if(inHero)startHold(vposXY(me.x,me.y));
+    try{navigator.vibrate&&navigator.vibrate(inHero?14:8)}catch(_){}},HOLD_MS);
+},{passive:true});
+addEventListener('touchmove',e=>{if(!T)return;let c=null;for(const x of e.changedTouches)if(x.identifier===T.id)c=x;if(!c)return;
+  T.x=c.clientX;T.y=c.clientY;T.sy=scrollY;const dx=T.x-T.x0,dy=T.y-T.y0;
+  if(T.mode==='wait'&&Math.hypot(dx,dy)>SLOP){clearTimeout(T.timer);T.mode='scroll'}
+  else if(T.mode==='orb?'&&Math.hypot(dx,dy)>SLOP){T.mode=Math.abs(dx)>Math.abs(dy)?'orb':'scroll';if(T.mode==='scroll'&&TH.orb)TH.orb('end',T)}
+  if((T.mode==='hold'||T.mode==='draw'||T.mode==='orb')&&e.cancelable)e.preventDefault();
+  if(T.mode==='orb'&&TH.orb)TH.orb('move',T);
+  if(TH.pos)TH.pos('move',T);
+},{passive:false});
+addEventListener('touchend',e=>{if(!T)return;for(const x of e.changedTouches)if(x.identifier===T.id){if(T.mode==='orb?'&&TH.orb)TH.orb('tap',T);tEnd();break}},{passive:true});
+addEventListener('touchcancel',tEnd,{passive:true});
+addEventListener('contextmenu',e=>{if(T&&(T.mode==='hold'||T.mode==='draw'))e.preventDefault()});
+/* a hidden tab stops the render loop, so silence everything instead of leaving layers droning */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){endHold();tEnd();if(actx&&actx.state==='running')actx.suspend()}
+  else if(actx&&soundOn&&actx.state==='suspended')actx.resume()});
 addEventListener('scroll',()=>{if(holding&&scrollY>innerHeight*.5)endHold()},{passive:true});
 function setSound(v){soundOn=v;AU.setOn(v);const a=document.getElementById('snd'),b=document.getElementById('sndTop');
   a.textContent='الصوت: '+(v?'يعمل':'متوقف');a.setAttribute('aria-pressed',v);b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'كتم الصوت':'تشغيل الصوت');
@@ -868,7 +909,7 @@ const gpu=(()=>{try{const g=R1.getContext(),e=g.getExtension('WEBGL_debug_render
 let tier=2;{const hc=navigator.hardwareConcurrency||8,dm=navigator.deviceMemory||8;if(hc<=4||dm<=4)tier--;if(mobile)tier--;
   if(/SwiftShader|llvmpipe|Software|Mali-[4T]|Adreno \(TM\) [2-5]|PowerVR SGX|Intel\(R\) HD Graphics [2-5]/i.test(gpu))tier=0;
   tier=Math.max(0,tier);if(typeof window.__tier==='number')tier=window.__tier}
-const Q=[{dpr:1,sh:0,grass:2600,flw:90,rocks:30,sim:128,fld:256},{dpr:1.25,sh:1024,grass:6500,flw:220,rocks:55,sim:256,fld:384},{dpr:1.5,sh:2048,grass:11000,flw:380,rocks:80,sim:256,fld:512}][tier];
+const Q=[{dpr:1,sh:0,grass:2600,flw:90,rocks:30,sim:320,fld:256},{dpr:1.25,sh:1024,grass:6500,flw:220,rocks:55,sim:640,fld:384},{dpr:1.5,sh:2048,grass:11000,flw:380,rocks:80,sim:640,fld:512}][tier];
 let dpr=Math.min(devicePixelRatio,Q.dpr*(mobile?.9:1));R1.setPixelRatio(dpr);
 if(Q.sh){R1.shadowMap.enabled=true;R1.shadowMap.type=THREE.PCFShadowMap;R1.shadowMap.autoUpdate=false}
 const S1=new THREE.Scene(),C1=new THREE.PerspectiveCamera(55,1,.5,700);
@@ -1049,13 +1090,14 @@ const sim=[0,1].map(()=>new THREE.WebGLRenderTarget(SIM,SIM,simOpt));let si=0;
 const ENC=`vec2 enc(float x){float s=clamp(x*.5+.5,0.,.99998)*255.;return vec2(floor(s)/255.,fract(s));}
 float dec(vec4 c){return (c.r+c.g/255.)*2.-1.;}`;
 const drops=[0,1,2,3].map(()=>new THREE.Vector4());
-const simMat=new THREE.ShaderMaterial({uniforms:{uPrev:{value:null},uTx:{value:1/SIM},uDrop:{value:drops}},
+const simMat=new THREE.ShaderMaterial({uniforms:{uPrev:{value:null},uTx:{value:1/SIM},uDrop:{value:drops},uSeg:{value:new THREE.Vector4()},uSegP:{value:new THREE.Vector2()}},
   vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`uniform sampler2D uPrev;uniform float uTx;uniform vec4 uDrop[4];varying vec2 v;${ENC}
+  fragmentShader:`uniform sampler2D uPrev;uniform float uTx;uniform vec4 uDrop[4],uSeg;uniform vec2 uSegP;varying vec2 v;${ENC}
   void main(){vec4 C=texture2D(uPrev,v);float h=dec(C),p=(C.b+C.a/255.)*2.-1.;
     float s=dec(texture2D(uPrev,v+vec2(uTx,0.)))+dec(texture2D(uPrev,v-vec2(uTx,0.)))+dec(texture2D(uPrev,v+vec2(0.,uTx)))+dec(texture2D(uPrev,v-vec2(0.,uTx)));
     float n=(s*.5-p)*.986;
     for(int i=0;i<4;i++){vec4 d=uDrop[i];if(d.w!=0.){float q=length(v-d.xy)/d.z;n-=d.w*exp(-q*q*2.);}}
+    if(uSegP.y!=0.){vec2 pa=v-uSeg.xy,ba=uSeg.zw-uSeg.xy;float k=clamp(dot(pa,ba)/max(dot(ba,ba),1e-12),0.,1.);float q=length(pa-ba*k)/uSegP.x;n-=uSegP.y*exp(-q*q*2.);}
     float r=length((v-.5)*${SPAN}.);if(r<11.||r>18.4)n=0.;
     gl_FragColor=vec4(enc(n),enc(h));}`});
 const simScene=(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),simMat);m.frustumCulled=false;const s=new THREE.Scene();s.add(m);return s})();
@@ -1088,7 +1130,7 @@ const wRay=new THREE.Raycaster(),wPlane=new THREE.Plane(new THREE.Vector3(0,1,0)
 function waterAt(sx,sy){wNdc.set(sx*2-1,sy*2-1);wRay.setFromCamera(wNdc,C1);if(!wRay.ray.intersectPlane(wPlane,wHit))return null;
   const r=Math.hypot(wHit.x,wHit.z);return r>11.2&&r<18.2?[wHit.x/SPAN+.5,wHit.z/SPAN+.5]:null}
 {const old=new THREE.Color();R1.getClearColor(old);const oa=R1.getClearAlpha();R1.setClearColor(new THREE.Color(127/255,.5,127/255),.5);sim.forEach(r=>{R1.setRenderTarget(r);R1.clear()});R1.setRenderTarget(null);R1.setClearColor(old,oa)}
-let wLast=null;
+let wLast=null,wPrev=null;
 /* ================= trees react to the brush + flying leaves that follow it ================= */
 const LN=[100,220,400][tier],leafMat=new THREE.MeshLambertMaterial({map:mk(TX.leafP),alphaTest:.5,side:THREE.DoubleSide});leafMat.onBeforeCompile=frontLit;
 const leafMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,.62),leafMat,LN);leafMesh.frustumCulled=false;leafMesh.userData.nc=leafMesh.userData.nr=1;
@@ -1197,7 +1239,8 @@ function makeField(){
   const old=R1.getClearColor(new THREE.Color()).clone();R1.setClearColor(new THREE.Color(.5,.5,0),1);
   ff.forEach(r=>{R1.setRenderTarget(r);R1.clear()});R1.setRenderTarget(null);R1.setClearColor(old,1)}
 let F={mouse:[.5,.5],last:null,vel:[0,0],spS:0};
-addEventListener('pointermove',e=>{F.mouse=vpos(e);if(!F.last)F.last=F.mouse});
+addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;F.mouse=vpos(e);if(!F.last)F.last=F.mouse});
+TH.pos=(k,t,tg)=>{const p=vposXY(t.x,t.y);F.mouse=p;if(k==='start'){F.last=p;wLast=null;wPrev=null;tLast=null;overUI=!!(tg&&tg.closest(UISEL))}};
 
 /* ================= orb gallery ================= */
 const orb=document.getElementById('orb'),tip=document.getElementById('tip');
@@ -1263,13 +1306,20 @@ games.forEach((g,i)=>{const n=games.length,y=1-(i+.5)/n*2,r=Math.sqrt(1-y*y),th=
 let vx=0,vy=0,drag=null,moved=0,hover=null,idle=0;const ray=new THREE.Raycaster(),mp=new THREE.Vector2(),wp=new THREE.Vector3();
 function pick(e){const r=orb.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(mp,C2);const h=ray.intersectObjects([moon,...meshes])[0];return h&&h.object!==moon?h.object:null}
-orb.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;orb.classList.add('drag');try{orb.setPointerCapture(e.pointerId)}catch(_){}});
-orb.addEventListener('pointermove',e=>{
-  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};moved+=Math.abs(dx)+Math.abs(dy);vy=dx*.006;vx=dy*.004;idle=0;tip.style.opacity=0;return}
+orb.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;drag={x:e.clientX,y:e.clientY,t:performance.now()};moved=0;orb.classList.add('drag');try{orb.setPointerCapture(e.pointerId)}catch(_){}});
+orb.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY,t:performance.now()};moved+=Math.abs(dx)+Math.abs(dy);vy=dx*.006;vx=dy*.004;idle=0;tip.style.opacity=0;return}
   hover=pick(e);const r=orb.getBoundingClientRect();
   if(hover){tip.textContent=games[hover.userData.i].t;tip.style.left=(e.clientX-r.left)+'px';tip.style.top=(e.clientY-r.top)+'px';tip.style.opacity=1;orb.style.cursor='pointer'}
   else{tip.style.opacity=0;orb.style.cursor=''}});
-orb.addEventListener('pointerup',e=>{orb.classList.remove('drag');if(drag&&moved<6){const h=pick(e);if(h)openGame(h.userData.i)}drag=null});
+orb.addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;orb.classList.remove('drag');if(drag&&moved<6){const h=pick(e);if(h)openGame(h.userData.i)}drag=null});
+const orbRelease=()=>{drag=null;orb.classList.remove('drag')};
+['pointercancel','lostpointercapture'].forEach(n=>orb.addEventListener(n,e=>{if(e.pointerType!=='touch')orbRelease()}));addEventListener('blur',orbRelease);
+TH.orb=(k,t)=>{const now=performance.now();
+  if(k==='start'){drag={x:t.x,y:t.y,t:now};moved=0;orb.classList.add('drag')}
+  else if(k==='move'&&drag){const dx=t.x-drag.x,dy=t.y-drag.y;drag={x:t.x,y:t.y,t:now};moved+=Math.abs(dx)+Math.abs(dy);vy=dx*.006;vx=dy*.004;idle=0;tip.style.opacity=0}
+  else if(k==='tap'){orbRelease();const h=pick({clientX:t.x,clientY:t.y});if(h)openGame(h.userData.i)}
+  else orbRelease()};
 orb.addEventListener('pointerleave',()=>{tip.style.opacity=0;hover=null});
 
 /* ================= sizing + loop ================= */
@@ -1279,7 +1329,7 @@ function size(){R1.setSize(innerWidth,innerHeight,false);C1.aspect=innerWidth/in
   const w=orb.clientWidth,h=orb.clientHeight;R2.setSize(w,h,false);C2.aspect=w/h;C2.position.z=w/h<.9?14.5:12;C2.updateProjectionMatrix()}
 new ResizeObserver(size).observe(orb);addEventListener('resize',size);size();
 const cA=new THREE.Color(),cB=new THREE.Color(),cT=new THREE.Color();
-let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+let mx=0,my=0;addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
 const contact=document.getElementById('contact'),heroWrap=hero.querySelector('.wrap'),root=document.documentElement;
 const clock=new THREE.Clock();let progS=0,rotS=0,paperS=0;
 /* adaptive quality: if frames stay slow, step down resolution, then shadows, then grass */
@@ -1324,13 +1374,15 @@ function loop(now){
   const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   heroWrap.style.transform=shake>.0008?`translate(${(sx*innerWidth*.6).toFixed(1)}px,${(-sy*innerHeight*.6).toFixed(1)}px)`:'';
   /* water: brush & story drops into the ripple sim */
+  if(T)F.mouse=vposXY(T.x,Math.min(Math.max(T.y+(T.sy-scrollY),0),innerHeight));
   C1.updateMatrixWorld();drops.forEach(d=>d.set(0,0,1,0));let nd=0;
   updateTrees(dt,t);
   const wm=F.mouse,wd=wLast?Math.hypot((wm[0]-wLast[0])*innerWidth/innerHeight,wm[1]-wLast[1]):0;wLast=overUI?null:wm.slice();
-  if(wd>.0004&&!overUI){const w=waterAt(wm[0],wm[1]);if(w){drops[nd++].set(w[0],w[1],.011,Math.min(wd*40,.45));AU.splash(Math.min(wd*40,.45)/.4)}}
-  if(pendingSplash){const w=waterAt(pendingSplash[0],pendingSplash[1]);if(w){drops[nd++].set(w[0],w[1],.028,.9);AU.splash(1.4)}pendingSplash=null}
-  while(leafSplash.length&&nd<4){const s=leafSplash.pop();drops[nd++].set(s[0],s[1],.007,.22);AU.plip()}leafSplash.length=0;
-  if(nd<4&&Math.random()<dt*2.2){if(paperS<.5&&scrollY<innerHeight*1.5&&Math.random()<.3)AU.plip(.005);const a=Math.random()*6.283,r=12+Math.random()*5.6;drops[nd++].set(Math.sin(a)*r/SPAN+.5,Math.cos(a)*r/SPAN+.5,.006,.12)}
+  const wSg=simMat.uniforms.uSeg.value,wSp=simMat.uniforms.uSegP.value;wSp.set(1,0);
+  if(wd>.0004&&!overUI){const w=waterAt(wm[0],wm[1]);if(w){const a=wPrev||w;wSg.set(a[0],a[1],w[0],w[1]);wSp.set(.0044,Math.min(wd*40,.45));AU.splash(Math.min(wd*40,.45)/.4)}wPrev=w}else wPrev=null;
+  if(pendingSplash){const w=waterAt(pendingSplash[0],pendingSplash[1]);if(w){drops[nd++].set(w[0],w[1],.0112,.9);AU.splash(1.4)}pendingSplash=null}
+  while(leafSplash.length&&nd<4){const s=leafSplash.pop();drops[nd++].set(s[0],s[1],.0028,.22);AU.plip()}leafSplash.length=0;
+  if(nd<4&&Math.random()<dt*2.2){if(paperS<.5&&scrollY<innerHeight*1.5&&Math.random()<.3)AU.plip(.005);const a=Math.random()*6.283,r=12+Math.random()*5.6;drops[nd++].set(Math.sin(a)*r/SPAN+.5,Math.cos(a)*r/SPAN+.5,.0024,.12)}
   simMat.uniforms.uPrev.value=sim[si].texture;R1.setRenderTarget(sim[1-si]);R1.render(simScene,qCam);si=1-si;
   const wu=waterMat.uniforms;wu.uSim.value=sim[si].texture;wu.uT.value=t;wu.uSun.value.copy(sun.color).multiplyScalar(sun.intensity);
   wu.uSunDir.value.copy(sun.position).normalize();wu.uFogC.value.copy(S1.fog.color);
@@ -1338,17 +1390,17 @@ function loop(now){
   R1.setRenderTarget(rtW);R1.render(S1,C1);
   const A=F.last||F.mouse,B=F.mouse.slice(),asp=innerWidth/innerHeight,dx=B[0]-A[0],dy=B[1]-A[1],seg=Math.hypot(dx*asp,dy);F.last=B;
   const orbVis=orb.getBoundingClientRect().bottom>0,rs=Math.abs(vy)+Math.abs(vx)*.7;
-  AU.drive({paper:paperS,vis:scrollY<innerHeight*2.5,rot:Math.abs(rotT-rotS)*1.6,swish:seg*25,roll:orbVis?Math.max(0,(rs-.005)*45):0,pen:paperS>.5?seg*60:0});
+  AU.drive({paper:paperS,vis:scrollY<innerHeight*2.5,rot:Math.abs(rotT-rotS)*1.6,swish:seg*25*(T&&T.mode==='scroll'?.4:1),roll:orbVis?Math.max(0,(rs-.005)*45):0,pen:paperS>.5?seg*60:0});
   F.vel=[F.vel[0]*.5+dx*3,F.vel[1]*.5+dy*3];const sp=Math.hypot(...F.vel);if(sp>.5){F.vel[0]*=.5/sp;F.vel[1]*=.5/sp}
   F.spS+=(Math.min(seg/.03,1)-F.spS)*.25;
   const fu=fluidMat.uniforms;fu.uPrev.value=ff[cur].texture;fu.uA.value.set(A[0],A[1]);fu.uB.value.set(B[0],B[1]);fu.uVel.value.set(F.vel[0],F.vel[1]);
-  fu.uAspect.value=asp;fu.uRad.value=paperS>.3?.012+.05*Math.pow(1-F.spS,2.2):.05;fu.uMove.value=Math.min(seg*400,1);fu.uTime.value=t;
+  fu.uAspect.value=asp;fu.uRad.value=paperS>.3?.009+.038*Math.pow(1-F.spS,2.2):.038;fu.uMove.value=Math.min(seg*400,1);fu.uTime.value=t;
   R1.setRenderTarget(ff[1-cur]);R1.render(fScene,qCam);cur=1-cur;
   const cu=compMat.uniforms;cu.uWorld.value=rtW.texture;cu.uTrail.value=ff[cur].texture;cu.uTTx.value.set(1.5/ftw,1.5/fth);
   cu.uShake.value.set(sx,sy);cu.uShockPos.value.set(shockPos[0],shockPos[1]);cu.uTime.value=t;cu.uBurst.value=burst;cu.uShock.value=shock;cu.uNeon.value=neon;cu.uPaper.value=paperS;
   R1.setRenderTarget(null);R1.render(cScene,qCam);
   /* orb */
-  if(!drag){idle+=dt;vy*=.95;vx*=.92;if(idle>1.2&&!reduce)vy+=(.0035-vy)*.02}
+  if(!drag){idle+=dt;vy*=.95;vx*=.92;if(idle>1.2&&!reduce)vy+=(.0035-vy)*.02}else if(now-drag.t>70){vy*=.8;vx*=.8}
   ball.rotation.y+=vy;ball.rotation.x=Math.max(-.7,Math.min(.7,ball.rotation.x+vx));
   ball.position.y=Math.sin(t*.8)*.12;const sa=t*.5;sat.position.set(Math.cos(sa)*4.15,Math.sin(sa)*4.15,0);orbU.uSat.value=sa%6.2832;moonGlow.position.y=ball.position.y;
   meshes.forEach(m=>{const z=m.getWorldPosition(wp).z;m.material.opacity=THREE.MathUtils.clamp((z+1)/(RAD+1),0,1)*.8+.2;
