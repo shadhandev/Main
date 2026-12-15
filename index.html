@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#07070c">
 <meta property="og:type" content="website"><meta property="og:title" content="Shadhan.dev — مطوّر ألعاب من عُمان">
 <meta property="og:description" content="أمزج الكود بالفن: ألعاب ومواقع وعوالم تفاعلية.">
-<meta property="og:image" content="og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://shadhandev.github.io/Main/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307070c'/%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10Z' fill='none' stroke='%23ff7a1a' stroke-width='2.4'/%3E%3Cpath d='M11.5 20c1.1 1.3 2.6 1.9 4.6 1.9 2.6 0 4.2-1.2 4.2-3 0-4.2-8.4-2.4-8.4-6.4 0-1.7 1.6-3.1 4.2-3.1 1.7 0 3.1.5 4 1.5' fill='none' stroke='%23f3efe8' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="claude:search" content="موقع شخصي لمطوّر ألعاب، خلفيته عالم ثلاثي الأبعاد بأسلوب ألعاب الجيل الأول من الـ 3D على جزيرة طائرة فيها برج وبيضة ذهبية وأشجار مجسّمة وخندق ماء يتموّج تحت الفرشاة. حركة الفأرة تموّج المشهد، والضغط المطوّل في أعلى الصفحة يروي القصة مع تأثير نيون وتشويش، والنزول لنهاية الصفحة يحوّلها إلى ورقة بيضاء يُرسم عليها بالحبر. وفوقه بوابة حجرية طائرة وأحجار رونية تدور حول البرج وذرات غبار مضيئة. ووجه كرتوني ثلاثي الأبعاد يطل من حواف الصفحة وينظر إلى المؤشر. فيه معرض ألعاب على شكل قمر قابل للتدوير وخط زمني أفقي يدير العالم ويغيّر ألوانه، وقسم جوائز ببطاقات سداسية تنقلب مع التمرير، وقطار يعرض لقطات المشاريع القادمة في عرباته.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,6 +200,8 @@ section.band{padding:96px 0;position:relative}
 #track p{margin:0;color:var(--mute);font-size:15px}
 #track ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:14px 0 0}
 #track li{font-size:12px;padding:3px 10px;border-radius:999px;background:#8882}
+#journey .head>div,#journey .now{background:#07070cb8;padding:14px 18px;border-radius:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#journey .head p{color:#fffd}
 .note{font-size:13px;color:#fffc;margin-top:6px;text-shadow:0 1px 8px #000}
 </style>
 <section class="band" id="journey">
@@ -225,7 +227,7 @@ section.band{padding:96px 0;position:relative}
 #awards .head h2,#awards .head p{color:#fff}
 .acount{font:600 15px "Readex Pro",sans-serif;color:#fffc}.acount b{font-size:34px;color:var(--acc)}
 .hive{--w:clamp(150px,15vw,210px);--h:calc(var(--w)*1.1547);display:flex;flex-direction:column;align-items:center;perspective:1200px}
-.hrow{display:flex;gap:12px}.hrow+.hrow{margin-top:calc(var(--h)*-.25 + 10px)}
+.hrow{display:flex;gap:12px}.hrow.sh{position:relative;left:calc((var(--w) + 12px)/-2)}.hrow+.hrow{margin-top:calc(var(--h)*-.25 + 10px)}
 .hx{width:var(--w);height:var(--h);transition:filter .3s}
 .hxi{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
 .hx .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;text-align:center}
@@ -245,7 +247,7 @@ section.band{padding:96px 0;position:relative}
 .gold{--m:#f5c542;--m2:#fff0a8;--m3:#c9901a}.silver{--m:#cfd6de;--m2:#ffffff;--m3:#8e99a6}.bronze{--m:#d38a52;--m2:#ffd2a8;--m3:#8f4f23}
 .acap{max-width:640px;margin:26px auto 0;text-align:center;min-height:118px;color:#fff}
 .acap time{color:var(--acc);font-weight:600;font-size:14px}.acap h3{font-size:clamp(20px,2.4vw,28px);margin:6px 0 8px}.acap p{margin:0;color:#fffc}
-@media(max-width:640px){.hive{--w:118px}.acap{min-height:128px;margin-top:10px}.acap p{font-size:14px}#awards .head p{display:none}#awards .head{margin-bottom:12px}}
+@media(max-width:640px){.hive{--w:104px}.hx .back div{padding:0 9%;gap:2px}.hx .back b{font-size:14px}.hx .back span{font-size:10px;line-height:1.3}.hx .back small{font-size:10px}.hx .front div{font-size:12px}.acap{min-height:128px;margin-top:10px}.acap p{font-size:14px}#awards .head p{display:none}#awards .head{margin-bottom:12px}}
 @media(max-height:760px) and (min-width:641px){.hive{--w:150px}#awards .head{margin-bottom:14px}.acap{margin-top:14px;min-height:100px}}
 </style>
 <section id="awards" aria-label="جوائز وتكريمات">
@@ -365,6 +367,7 @@ const journey=[
   {d:"مايو 2022",t:"دورات ومعسكرات تدريبية",p:"شاركت في الدورات التي يقدمها البرنامج الوطني لتنمية مهارات الشباب، منها: دورة بايثون، وبولي أب، والذكاء الاجتماعي.",g:["Python","تدريب"],s:{top:"#0e3b5c",hor:"#6fd9ff",sun:"#d9fbff",ac:"#3ee6ff",li:1,sh:2}},
   {d:"سبتمبر 2022",t:"مصمم أنميشن",p:"أنتجت أفلامًا ومقاطع أنميشن ببرنامجي Blender وMine-imator.",g:["Blender","Mine-imator"],s:{top:"#2f6fe0",hor:"#c9e6ff",sun:"#ffffff",ac:"#7fb2ff",li:1.15,sh:2}},
   {d:"2024 – 2025",t:"هاكثونات ومسابقات",p:"شاركت في العديد من الهاكثونات والمسابقات في مجال تطوير الألعاب، منها: هاكثون عين للألعاب الإلكترونية 2024، وهاكثون التخطيط العمراني 2024، ومسابقة نطاق لتطوير الألعاب 2025.",g:["هاكثون","مسابقات"],s:{top:"#140832",hor:"#7a3fb0",sun:"#c79bff",ac:"#ff7a1a",li:.7,sh:0}},
+  {d:"2025",t:"معسكر مكين لتطوير الألعاب",p:"تدرّبت 6 أشهر في معسكر مكين لتطوير الألعاب تحت مظلة وزارة النقل والاتصالات وتقنية المعلومات.",g:["Unity","معسكر","مكين"],s:{top:"#0b2b26",hor:"#3fbf8f",sun:"#d8ffe9",ac:"#ff7a1a",li:.9,sh:1}},
   {d:"2026",t:"مواقع وتطبيقات",p:"صممت 5 مواقع وتطبيقات لجهات مختلفة رسمية وغير رسمية، منها مواقع تعليمية ومواقع خاصة وتطبيقات أكاديمية.",g:["Web","تطبيقات"],s:{top:"#3a3a40",hor:"#c9c2b4",sun:"#fff6e8",ac:"#ff7a1a",li:.95,sh:1}}
 ];
 const VO=[1,2,3,4].map(i=>{try{const a=new Audio('audio/line'+i+'.mp3');a.preload='auto';return a}catch(_){return null}});
@@ -441,7 +444,8 @@ gl.querySelectorAll('button').forEach(b=>{const g=games[b.dataset.i],th=()=>art(
     else{if(reduce){gl.animate([{opacity:1},{opacity:0}],{duration:250}).onfinish=()=>gl.hidden=true;return}busy=true;
       items.forEach((el,k)=>el.animate([{transform:'none',opacity:1},{transform:`translateY(-60px) rotate(${(Math.random()-.5)*14}deg)`,opacity:0}],{duration:320,delay:k*45,fill:'forwards',easing:'ease-in'}));
       AU.whoosh2();box.style.height=box.offsetHeight+'px';
-      setTimeout(()=>{box.style.height='0px';setTimeout(()=>{gl.hidden=true;box.style.height='';items.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));busy=false},460)},items.length*45+300)}};}
+      setTimeout(()=>{box.style.height='0px';setTimeout(()=>{gl.hidden=true;box.style.height='';items.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));busy=false},460)},items.length*45+300)}};
+  if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();if(tog.getAttribute('aria-expanded')!=='true')tog.onclick()}},{threshold:.3});io.observe(document.getElementById('games'))}else tog.onclick();}
 
 const ICON={wa:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8Z"/><path d="M9 9.5c.3 2.4 2.1 4.3 4.6 4.8l1-1.2 1.9.8-.3 1.6c-3.8.4-7.6-3.3-7.3-7.2l1.6-.3.8 1.9Z"/>',
   itch:'<path d="M4 9 6 4h12l2 5v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0Z"/><path d="M5 12v7h14v-7M10 19v-4h4v4"/>',
@@ -579,11 +583,12 @@ const AU=(()=>{
   if(ev==='pointerdown'&&e.target&&e.target.closest&&e.target.closest('a,button'))AU.tick()},{capture:true,passive:true}));
 /* ================= awards: hexagon cards flip one by one while the section stays pinned ================= */
 const awards=[
+  {y:"2022",t:"مسابقة أفضل فيديو إبداعي",r:1,p:"فزت بالمركز الأول في مسابقة أفضل فيديو إبداعي على مستوى شمال الشرقية."},
   {y:"2024",t:"هاكثون عين 2024",r:3,p:"الفائز بالمركز الثالث في هاكثون عين للألعاب الإلكترونية لعام 2024، ضمن فريق تطوير ألعاب تنافسية."},
   {y:"2025",t:"مسابقة نطاق لتطوير الألعاب 2025",r:1,p:"الفائز بالمركز الأول في مسابقة نطاق لتطوير الألعاب الإلكترونية."},
-  {y:"2025",t:"مسابقة أمير الإنشاد 2025",r:2,p:"الفوز بالمركز الثاني في مسابقة أمير الإنشاد بولاية المضيبي في نسختها الأولى."},
-  {y:"2022",t:"مسابقة أفضل فيديو إبداعي",r:1,p:"فزت بالمركز الأول في مسابقة أفضل فيديو إبداعي على مستوى شمال الشرقية."},
-  {y:"2025",t:"تحدي مطوري الألعاب في عُمان",r:1,p:"الفائز بالمركز الأول في تحدي مطوري الألعاب في عُمان على تطبيق ديسكورد."}
+  {y:"2025",t:"تحدي مطوري الألعاب في عُمان",r:1,p:"الفائز بالمركز الأول في تحدي مطوري الألعاب في عُمان على تطبيق ديسكورد."},
+  {y:"2025",t:"Oman Game Jam 2025",r:2,p:"الفائز بالمركز الثاني في Oman Game Jam 2025 من تنظيم مكين، بلعبة حصن الصمود."},
+  {y:"2025",t:"مسابقة أمير الإنشاد 2025",r:2,p:"الفوز بالمركز الثاني في مسابقة أمير الإنشاد بولاية المضيبي في نسختها الأولى."}
 ];
 {
   const sec=document.getElementById('awards'),hive=document.getElementById('hive'),cap=document.getElementById('acap'),aN=document.getElementById('aN');
@@ -592,8 +597,8 @@ const awards=[
   document.getElementById('aT').textContent=N;const setH=()=>{sec.style.height=Math.round(innerHeight*(1+N*.7))+'px'};setH();addEventListener('resize',setH);
   const hex=(a,i)=>`<div class="hx ${cls[a.r]}" data-i="${i}"><div class="hxi"><div class="f front"><div>${medal}<span>${esc(a.y)}</span></div></div>
     <div class="f back"><div><small>${esc(a.y)}</small><b>${rank[a.r]}</b><span>${esc(a.t)}</span></div></div></div></div>`;
-  const rows=innerWidth<=640?[[0,1],[2],[3,4]]:[[0,1,2],[3,4]];
-  hive.innerHTML=rows.map(r=>`<div class="hrow">${r.map(i=>hex(awards[i],i)).join('')}</div>`).join('');
+  const rows=innerWidth<=640?[[0,1],[2,3,4],[5]]:[[0,1,2],[3,4,5]];
+  hive.innerHTML=rows.map((r,k)=>`<div class="hrow${innerWidth>640&&k%2?' sh':''}">${r.map(i=>hex(awards[i],i)).join('')}</div>`).join('');
   const cards=[...hive.querySelectorAll('.hx')].sort((a,b)=>a.dataset.i-b.dataset.i),inner=cards.map(c=>c.querySelector('.hxi'));
   let shown=-1,flipped=new Array(N).fill(false);
   function setCap(i){if(i===shown)return;shown=i;const [tm,h,p]=cap.children;
