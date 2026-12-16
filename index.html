@@ -124,6 +124,29 @@ html.tdraw,html.tdraw *{-webkit-user-select:none!important;user-select:none!impo
 #sub.out{opacity:0}
 #sub p{margin:0;font:500 clamp(19px,2.4vw,28px)/1.5 "Reem Kufi",sans-serif;color:#fff;text-shadow:0 2px 14px #000}
 #sub span{display:inline-block;margin:0 .12em;opacity:.12;transition:opacity .35s}#sub span.on{opacity:1}
+/* opening gate: only the hero until the visitor presses continue */
+html.gated section:not(#top),html.gated footer{display:none!important}
+html.gated,html.gated body,html.clock,html.clock body{overflow:hidden;overscroll-behavior:none}
+html{scrollbar-gutter:stable}
+html.gated #top,html.gated #orb,html.clock #contact{touch-action:none}
+.cont{position:absolute;z-index:6;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 26px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:#1a0d02;font:600 16px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 8px 30px #0008;animation:contPulse 2.4s ease-in-out infinite}
+.cont svg{width:18px;height:18px}
+.cont:hover{filter:brightness(1.08)}
+@keyframes contPulse{50%{transform:translateX(-50%) translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.cont{animation:none}}
+html:not(.gated) .cont{display:none}
+html.gated .orbhint{bottom:78px}
+@media(max-width:860px){
+  html.gated .hero{height:100vh;height:100svh;min-height:0;padding-bottom:84px;box-sizing:border-box;align-items:stretch}
+  html.gated .hero .wrap{height:100%;grid-template-rows:auto minmax(0,1fr);gap:8px}
+  html.gated .hero .tags{display:none}
+  html.gated #orb{height:100%;min-height:200px}
+  html.gated .orbhint{bottom:4px}}
+/* contact lock: the page stops scrolling so the brush can be used freely; the X goes back up */
+.cx{position:fixed;z-index:30;top:80px;inset-inline-end:18px;width:42px;height:42px;border-radius:50%;border:1px solid #0003;background:#fffffff0;color:#1a1a1a;display:none;place-items:center;cursor:pointer;box-shadow:0 4px 16px #0003}
+.cx svg{width:18px;height:18px}
+.cx:hover{border-color:var(--acc);color:var(--acc)}
+html.clock .cx{display:grid}
 #tbar{width:min(220px,50vw);height:2px;margin:12px auto 0;background:#ffffff26;overflow:hidden}#tbar i{display:block;height:100%;width:0;background:var(--acc)}
 </style>
 <section class="hero" id="top">
@@ -144,7 +167,10 @@ html.tdraw,html.tdraw *{-webkit-user-select:none!important;user-select:none!impo
       <div class="orbhint">اسحب لتدوير القمر · اضغط على مشروع</div>
     </div>
   </div>
+  <button class="cont" id="cont" type="button">استمر<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
 </section>
+<script>/* start gated unless the visitor came with a link to a section */
+if(!location.hash||location.hash==='#top')document.documentElement.classList.add('gated');</script>
 <div id="sub" class="out" aria-live="polite"><p id="tline"></p><div id="tbar"><i></i></div></div>
 
 <style>
@@ -315,6 +341,7 @@ html.paper .btn:not(.p){background:#ffffffb8;color:var(--ink)}
 footer{border-top:1px solid var(--line);padding:22px 0;color:var(--mute);font-size:14px;background:var(--glass)}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
+<button class="cx" id="cx" type="button" aria-label="العودة للأعلى"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <section class="band contact glass" id="contact">
   <div class="wrap">
     <h2>لنصنع عالمًا <span class="k">معًا</span></h2>
@@ -698,6 +725,27 @@ tell.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')endHold()});
    - quick swipe  -> normal scroll; the brush tracks the finger using the scroll offset every frame
    - long-press   -> on the hero: story + painting; elsewhere: painting. Scrolling is blocked until the finger lifts
    - on the moon  -> sideways = rotate (no scroll), up/down = scroll, tap = open project */
+/* ===== page locks: opening gate + contact lock ===== */
+const PL=(()=>{const R=document.documentElement,contactEl=document.getElementById('contact');
+  const maxY=()=>R.scrollHeight-innerHeight;let armed=true,lastY=scrollY,down=false,idle=0;
+  const gated=()=>R.classList.contains('gated'),cLocked=()=>R.classList.contains('clock');
+  function ungate(go){if(!gated())return;R.classList.remove('gated');dispatchEvent(new Event('resize'));
+    if(go)requestAnimationFrame(()=>document.getElementById('games').scrollIntoView({behavior:'smooth'}))}
+  function lock(){if(cLocked())return;R.classList.add('clock');scrollTo(0,maxY())}
+  function unlock(go){if(!cLocked())return;R.classList.remove('clock');armed=false;
+    if(go)scrollTo({top:Math.max(0,maxY()-innerHeight*.95),behavior:'smooth'})}
+  document.getElementById('cont').onclick=()=>ungate(true);
+  document.getElementById('cx').onclick=()=>unlock(true);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&cLocked())unlock(true)});
+  /* section links open the page first, and leave the contact lock */
+  document.addEventListener('click',e=>{const a=e.target instanceof Element&&e.target.closest('a[href^="#"]');if(!a)return;const h=a.getAttribute('href');
+    if(h!=='#top')ungate(false);if(h!=='#contact')unlock(false)},true);
+  addEventListener('scroll',()=>{if(gated()||cLocked())return;const y=scrollY;down=y>lastY;lastY=y;
+    if(!armed&&y<maxY()-innerHeight*.4)armed=true;
+    if(armed&&y>=maxY()-3){lock();return}
+    clearTimeout(idle);idle=setTimeout(()=>{if(!armed||cLocked()||!down)return;const t=contactEl.getBoundingClientRect().top;
+      if(t<innerHeight*.45&&t>-innerHeight)scrollTo({top:maxY(),behavior:'smooth'})},160)},{passive:true});
+  return{locked:()=>gated()||cLocked()}})();
 const TH={pos:null,orb:null};let T=null,lastScrollT=0;const HOLD_MS=280,SLOP=9;
 const NOTOUCH='a,button,input,select,textarea,video,.train,#dlg,#mpanel,.top,#track,.hx';
 addEventListener('scroll',()=>{lastScrollT=performance.now()},{passive:true});
@@ -720,8 +768,10 @@ addEventListener('touchstart',e=>{
 },{passive:true});
 addEventListener('touchmove',e=>{if(!T)return;let c=null;for(const x of e.changedTouches)if(x.identifier===T.id)c=x;if(!c)return;
   T.x=c.clientX;T.y=c.clientY;T.sy=scrollY;const dx=T.x-T.x0,dy=T.y-T.y0;
-  if(T.mode==='wait'&&Math.hypot(dx,dy)>SLOP){clearTimeout(T.timer);T.mode='scroll'}
-  else if(T.mode==='orb?'&&Math.hypot(dx,dy)>SLOP){T.mode=Math.abs(dx)>Math.abs(dy)?'orb':'scroll';if(T.mode==='scroll'&&TH.orb)TH.orb('end',T)}
+  const LK=PL.locked()&&!(e.target instanceof Element&&e.target.closest('#dlg,#mpanel'));
+  if(T.mode==='wait'&&Math.hypot(dx,dy)>SLOP){clearTimeout(T.timer);if(LK){T.mode='draw';document.documentElement.classList.add('tdraw')}else T.mode='scroll'}
+  else if(T.mode==='orb?'&&Math.hypot(dx,dy)>SLOP){T.mode=LK||Math.abs(dx)>Math.abs(dy)?'orb':'scroll';if(T.mode==='scroll'&&TH.orb)TH.orb('end',T)}
+  if(LK&&e.cancelable)e.preventDefault();
   if((T.mode==='hold'||T.mode==='draw'||T.mode==='orb')&&e.cancelable)e.preventDefault();
   if(T.mode==='orb'&&TH.orb)TH.orb('move',T);
   if(TH.pos)TH.pos('move',T);
@@ -1133,7 +1183,21 @@ const waterMat=new THREE.ShaderMaterial({uniforms:{uSim:{value:null},uTx:{value:
 {const water=new THREE.Mesh(new THREE.RingGeometry(11.2,18.2,120,6),waterMat);water.rotation.x=-Math.PI/2;water.position.y=-.5;water.userData.nc=water.userData.nr=1;world.add(water)}
 const wRay=new THREE.Raycaster(),wPlane=new THREE.Plane(new THREE.Vector3(0,1,0),.5),wHit=new THREE.Vector3(),wNdc=new THREE.Vector2();
 function waterAt(sx,sy){wNdc.set(sx*2-1,sy*2-1);wRay.setFromCamera(wNdc,C1);if(!wRay.ray.intersectPlane(wPlane,wHit))return null;
-  const r=Math.hypot(wHit.x,wHit.z);return r>11.2&&r<18.2?[wHit.x/SPAN+.5,wHit.z/SPAN+.5]:null}
+  const r=Math.hypot(wHit.x,wHit.z);if(!(r>11.2&&r<18.2)||wBlocked())return null;return[wHit.x/SPAN+.5,wHit.z/SPAN+.5]}
+/* is anything (tree crowns, hills, tower + stair, bridge, egg pedestal) between the camera and the water point? */
+const wS=new THREE.Sphere(),wP=new THREE.Vector3(),wQ=new THREE.Vector3();
+function wBlocked(){const o=wRay.ray.origin,dir=wRay.ray.direction,d=wHit.distanceTo(o),d2=d*d;
+  for(const tr of trees){const b=bendU.value[tr.ti];wS.center.set(tr.cx+b.x*.6,tr.cy,tr.cz+b.y*.6);wS.radius=tr.r*1.08;
+    if(wRay.ray.intersectSphere(wS,wP)&&wP.distanceToSquared(o)<d2)return true;
+    wS.center.set(tr.cx+b.x*.3,tr.cy-tr.r*.95,tr.cz+b.y*.3);wS.radius=tr.r*1.02;
+    if(wRay.ray.intersectSphere(wS,wP)&&wP.distanceToSquared(o)<d2)return true}
+  const N=56;for(let i=1;i<N;i++){const t=d*i/N;if(t>d-.15)break;wQ.copy(dir).multiplyScalar(t).add(o);const x=wQ.x,y=wQ.y,z=wQ.z,R=Math.hypot(x,z);
+    if(R>18.2&&R<44&&y<hgt(x,z)+.08)return true;
+    if(R<10.6&&y<.12)return true;
+    const rt=Math.hypot(x,z+4.5);if(y<16.4&&(rt<3.95||(y<14.6&&rt<5.3)))return true;
+    if(Math.abs(x)<1.95&&z>9.8&&z<19.6&&y<.85)return true;
+    if(y<3&&Math.hypot(x,z-4.2)<1.3)return true}
+  return false}
 {const old=new THREE.Color();R1.getClearColor(old);const oa=R1.getClearAlpha();R1.setClearColor(new THREE.Color(127/255,.5,127/255),.5);sim.forEach(r=>{R1.setRenderTarget(r);R1.clear()});R1.setRenderTarget(null);R1.setClearColor(old,oa)}
 let wLast=null,wPrev=null;
 /* ================= trees react to the brush + flying leaves that follow it ================= */
@@ -1370,7 +1434,7 @@ function loop(now){
   const R=(36-Math.min(sc,1)*3)*(innerWidth<innerHeight?1.3:1),cy=13+sc*1.2-my*2;
   C1.position.set(Math.sin(a)*R+Math.cos(a)*mx*4,cy,Math.cos(a)*R-Math.sin(a)*mx*4);C1.lookAt(0,3.2+sc*.5,0);
   /* paper at the end of the page */
-  const ct=contact.getBoundingClientRect().top,paper=Math.min(Math.max((innerHeight-ct)/(innerHeight*.75),0),1);
+  const ct=contact.getBoundingClientRect().top,paper=root.classList.contains('gated')?0:Math.min(Math.max((innerHeight-ct)/(innerHeight*.75),0),1);
   paperS+=(paper-paperS)*Math.min(dt*4,1);root.classList.toggle('paper',paperS>.5);
   /* effects */
   const tg=holding?.35+.15*Math.sin(t*9):0;burst+=(tg-burst)*Math.min(dt*(holding?6:4),1);
